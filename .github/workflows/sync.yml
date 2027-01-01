@@ -2,99 +2,50 @@ name: Sync Changes to Other Repos
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - lausd
+          - turtle
+          - npc
+          - meth
+          - methgames
+          - cobratate
+          - turtlemathgames
+          - turtlegames.club
     steps:
-      - name: Checkout main repository
-        uses: actions/checkout@v3
+      - name: Checkout turtlegames
+        uses: actions/checkout@v4
+        with:
+          path: src
 
-      - name: Configure git
-        run: |
-          git config --global user.name "Begonio"
-          git config --global user.email "begonio@pm.me"
+      - name: Checkout ${{ matrix.repo }}
+        uses: actions/checkout@v4
+        with:
+          repository: Begonio/${{ matrix.repo }}
+          token: ${{ secrets.GH_TOKEN }}
+          path: dst
 
-      - name: Sync to turtlemath
+      - name: Sync and push
         run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/turtlemath.git
-          rsync -a --exclude '.git' ./ turtlemath/
-          cd turtlemath
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to lausd
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/lausd.git
-          rsync -a --exclude '.git' ./ lausd/
-          cd lausd
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to turtle
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/turtle.git
-          rsync -a --exclude '.git' ./ turtle/
-          cd turtle
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to npc
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/npc.git
-          rsync -a --exclude '.git' ./ npc/
-          cd npc
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to meth
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/meth.git
-          rsync -a --exclude '.git' ./ meth/
-          cd meth
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to methgames
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/methgames.git
-          rsync -a --exclude '.git' ./ methgames/
-          cd methgames
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to cobratate
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/cobratate.git
-          rsync -a --exclude '.git' ./ cobratate/
-          cd cobratate
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to turtlemathgames
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/turtlemathgames.git
-          rsync -a --exclude '.git' ./ turtlemathgames/
-          cd turtlemathgames
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
-
-      - name: Sync to turtlegames.club
-        run: |
-          git clone https://x-access-token:${{ secrets.GH_TOKEN }}@github.com/Begonio/turtlegames.club.git
-          rsync -a --exclude '.git' ./ turtlegames.club/
-          cd turtlegames.club
-          git add .
-          git commit -m "Update from turtlegames" || echo "No changes to commit"
-          git push origin main
+          rsync -a --delete --exclude .git --exclude .github --exclude .claude --exclude CNAME src/ dst/
+          cd dst
+          git config user.name "Begonio"
+          git config user.email "begonio@pm.me"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Update from turtlegames"
+          git push
